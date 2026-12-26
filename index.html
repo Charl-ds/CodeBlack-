@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>SHADOW ECLIPSE v5 — 2D &amp; 3D Battleground, 14 Dynamic Biomes &amp; Visual Skill Trees</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>if (typeof window.THREE === "undefined") { document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>'); }</script>
+<link rel="stylesheet" href="plus.css">
+</head>
+<body>
+
+<canvas id="gameCanvas" tabindex="0"></canvas>
+<div id="canvas3d"></div>
+<div id="dmg3dLayer"></div>
+
+<!-- =========================================================================
+     CLEAN, MODERN HOME / LOBBY OVERLAY
+     ========================================================================= -->
+<div id="lobbyLayer">
+  <header class="lob-top">
+    <div class="brand-pill">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>Shadow Eclipse <span class="ver-tag">v5</span></h1>
+        <small>2D &amp; 3D ARENA &bull; 24 DYNAMIC BIOMES &bull; 22 WARRIORS (10 BEAST-HYBRID)</small>
+      </div>
+    </div>
+    <div class="res-bar">
+      <span class="pill lv" id="lobCleared">TRIAL 0/100</span>
+      <span class="pill sp" id="lobSp">4 SP</span>
+      <span class="pill gold" id="lobGold">300 G</span>
+      <span class="pill orb" id="lobOrbs">15 Orbs</span>
+      <button class="ai-home-btn on" id="btnHomeAiLearn" title="Toggle Adaptive AI Learner (bot_learning_ai.js)">🧠 AI: ON</button>
+      <button class="ico-btn" id="btnFsTop" title="Fullscreen">⛶</button>
+      <button class="ico-btn" id="btnMuteTop" title="Sound">🔊</button>
+      <button class="ico-btn" id="btnCustomTop" title="Custom HUD">🎛</button>
+      <button class="ico-btn" id="btnOpenScoreboard" title="Scoreboard">🏆</button>
+      <button class="ico-btn" id="btnSettingsTop" title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <main class="lob-main">
+    <!-- Left: Clean Hero Showcase Card with Sprite Portrait -->
+    <section class="hero-card">
+      <div class="hero-card-hd">
+        <div class="hero-sprite-frame" id="lobSpriteBox"></div>
+        <div class="hero-id">
+          <div class="hero-role-row">
+            <span class="role-badge" id="lobWeaponBadge">Katana</span>
+            <button class="btn-chip-violet" id="btnPreviewTf">Preview Form</button>
+          </div>
+          <h2 id="lobCharName">Kuro</h2>
+          <div class="hero-sub" id="lobCharSub">Shadow Ronin &bull; Eclipse Ronin</div>
+        </div>
+      </div>
+
+      <div class="stat-pills-grid" id="lobStats"></div>
+
+      <div class="equip-row">
+        <span class="row-lbl">BUILD</span>
+        <div class="equip-strip" id="lobEquipStrip"></div>
+      </div>
+
+      <div class="hero-quick-actions">
+        <button class="btn-soft-cyan" id="btnQuickHero">Switch Hero</button>
+        <button class="btn-soft-violet" id="btnQuickTree">Skill Tree</button>
+        <button class="btn-soft-amber" id="btnQuickSkills">75+ Skills</button>
+        <button class="btn-soft-green" id="btnQuickItems" style="display:none;">Armory</button>
+        <button class="btn-soft-green" id="btnBuild" onclick="SE.MatchShop.openBuildScreen()">🛒 Item Build</button>
+      </div>
+    </section>
+
+    <!-- Right: Logical Mode Selection Dock -->
+    <section class="mode-dock">
+      <div class="mode-cards">
+        <button class="mode-card primary" id="btnPlayNext">
+          <div class="mc-tag">CAMPAIGN</div>
+          <div class="mc-title" id="lblPlayNext">FIGHT TRIAL 1</div>
+          <div class="mc-desc">100 Trials &bull; 10 Acts &amp; Bosses</div>
+        </button>
+
+        <button class="mode-card survival" id="btnOpenGang">
+          <div class="mc-tag">2D SURVIVAL</div>
+          <div class="mc-title">14-Biome Survival</div>
+          <div class="mc-desc">Map shifts by distance &bull; Stat drops</div>
+        </button>
+
+        <button class="mode-card savage" id="btnOpenSavage">
+          <div class="mc-tag">☠️ SAVAGE ROYALE</div>
+          <div class="mc-title" id="lblSavageTier">Savage Battle (Tier 1)</div>
+          <div class="mc-desc">100 Bots Across 24 Maps &bull; Collapsing Arena &bull; Bid-Scaled Difficulty</div>
+        </button>
+
+        <button class="mode-card mode3d" id="btnOpen3D">
+          <div class="mc-tag">3D MODE</div>
+          <div class="mc-title">3D Battle &amp; Survival</div>
+          <div class="mc-desc">Full 3D Arena &amp; 3D Endless Survival</div>
+        </button>
+      </div>
+
+      <nav class="lob-nav-bar">
+        <button id="btnOpenTrials">🗺 Trials</button>
+        <button id="btnOpenPractice">🥋 Practice</button>
+        <button id="btnOpenHeroes">⚔ Heroes</button>
+        <button id="btnOpenTree">🌳 Skill Tree</button>
+        <button id="btnOpenSkills">⚡ 75+ Skills</button>
+        <button id="btnOpenItems" style="display:none;">🎒 Armory</button>
+        <button id="btnOpenDojo">🔥 Dojo</button>
+        <button id="btnOpenMP">🌐 Multi</button>
+      </nav>
+    </section>
+  </main>
+</div>
+
+<!-- =========================================================================
+     IN-COMBAT HUD (SHARED FOR 2D & 3D MODES)
+     ========================================================================= -->
+<div id="fightHud">
+  <div class="mlbb-tl">
+    <div class="p1-plate">
+      <div class="p1-avatar" id="hudP1Avatar"></div>
+      <div class="p1-bars">
+        <div class="f-name">
+          <span id="hudP1Name">Kuro</span>
+          <span class="f-tag" id="hudP1Tag">Katana</span>
+          <span class="f-hp-txt" id="hudP1HpTxt">580/580</span>
+        </div>
+        <div class="hp-bar">
+          <div class="hp-ghost" id="hudP1Ghost" style="width:100%"></div>
+          <div class="hp-fill" id="hudP1Hp" style="width:100%"></div>
+          <div class="hp-shield" id="hudP1Shield" style="width:0%"></div>
+        </div>
+        <div class="en-bar" id="hudP1EnWrap"><div class="en-fill" id="hudP1En"></div></div>
+        <div class="p1-meta-row">
+          <div class="pips" id="hudP1Pips"></div>
+          <span class="passive-pill" id="hudPassiveBadge">Passive</span>
+          <div class="hud-build-strip" id="hudBuildStrip"></div>
+        </div>
+      </div>
+    </div>
+    <div class="surv-buff-strip" id="hudSurvBuffs"></div>
+  </div>
+
+  <div class="mlbb-tc">
+    <div class="score-pill">
+      <div class="t-num" id="hudTimer">99</div>
+      <div class="t-sub" id="hudModeSub">LV 1</div>
+    </div>
+    <div id="hudScoreSub"></div>
+    <div class="biome-hud-pill" id="hudBiomeBar">
+      <span id="hudBiomeLabel">❄️ Ice Field</span>
+      <div class="biome-prog-track"><div class="biome-prog-fill" id="hudBiomeProg" style="width:0%"></div></div>
+    </div>
+    <div class="hud-btns">
+      <button id="btnHudMap" title="World Map & Targets" style="display:none;">🗺</button>
+      <button id="btnHudFs" title="Fullscreen">⛶</button>
+      <button id="btnHudCustom" title="Customize HUD">🎛</button>
+      <button id="btnHudPause" title="Pause">❚❚</button>
+      <button id="btnHudRetreat" title="Lobby">✕</button>
+    </div>
+  </div>
+
+  <div class="mlbb-tr" id="hudRightCol">
+    <div class="f-name">
+      <span class="f-hp-txt" id="hudP2HpTxt">480/480</span>
+      <span class="f-tag" id="hudP2Tag">NORMAL</span>
+      <span id="hudP2Name">Shadow</span>
+    </div>
+    <div class="hp-bar right-bar">
+      <div class="hp-ghost" id="hudP2Ghost" style="width:100%"></div>
+      <div class="hp-fill" id="hudP2Hp" style="width:100%"></div>
+    </div>
+    <div class="en-bar"><div class="en-fill" id="hudP2En"></div></div>
+        <div class="pips" id="hudP2Pips"></div>
+    <div id="matchShopHud" class="ms-hud-bar" style="display:none;">
+      <button id="btnOpenMatchShop" class="ms-shop-btn" title="Open In-Match Item Shop">🛒 <span id="msGoldVal">0 G</span></button>
+      <div id="msQuickPills" class="ms-quick-pills"></div>
+    </div>
+  </div>
+</div>
+
+<div id="bannerWrap"><div id="arenaBanner">ROUND 1</div></div>
+
+<!-- =========================================================================
+     PER-BUTTON CUSTOMIZABLE BATTLEGROUND CONTROLS
+     ========================================================================= -->
+<div id="controlsOverlay">
+  <div class="hud-widget" id="wid_minimap" data-wid="minimap" data-name="Minimap">
+    <div id="minimapWrap">
+      <canvas id="minimapCanvas" width="176" height="46"></canvas>
+      <div class="mm-meta"><span id="mmBiome">Ice Field</span><span id="mmCoord">0m</span></div>
+    </div>
+  </div>
+
+  <div class="hud-widget" id="wid_joy" data-wid="joy" data-name="Analog Joystick">
+    <div id="joyBase">
+      <span class="jd jd-u" id="jdU">▲</span>
+      <span class="jd jd-d" id="jdD">▼</span>
+      <span class="jd jd-l" id="jdL">◄</span>
+      <span class="jd jd-r" id="jdR">►</span>
+      <div id="joyKnob"></div>
+    </div>
+  </div>
+
+  <div class="hud-widget" id="wid_basic" data-wid="basic" data-name="Basic Attack">
+    <button class="sk-btn" id="skBasic" data-act="light">
+      <span class="sk-key">J</span>
+      <svg viewBox="0 0 24 24"><path d="M20.7 3.3c-.4-.4-1-.4-1.4 0L9 13.6l-2.3-2.3-1.4 1.4 2.3 2.3-4.3 4.3 1.4 1.4 4.3-4.3 2.3 2.3 1.4-1.4-2.3-2.3L20.7 4.7c.4-.4.4-1 0-1.4z"/></svg>
+      <span class="sk-lbl">BASIC</span>
+    </button>
+  </div>
+
+  <div class="hud-widget" id="wid_s1" data-wid="s1" data-name="Skill 1 (Flash)">
+    <button class="sk-btn" id="skS1" data-act="s1">
+      <span class="sk-key">Q</span>
+      <svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+      <span class="sk-lbl" id="lblS1">FLASH</span>
+      <div class="sk-cd" id="cdS1"></div>
+    </button>
+  </div>
+
+  <div class="hud-widget" id="wid_s2" data-wid="s2" data-name="Skill 2 (Slashes)">
+    <button class="sk-btn" id="skS2" data-act="s2">
+      <span class="sk-key">E</span>
+      <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+      <span class="sk-lbl" id="lblS2">SLASH</span>
+      <div class="sk-cd" id="cdS2"></div>
+    </button>
+  </div>
+
+  <div class="hud-widget" id="wid_s3" data-wid="s3" data-name="Skill 3 (ULT)">
+    <button class="sk-btn" id="skS3" data-act="s3">
+      <span class="sk-key">R</span>
+      <svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.2 6.4.6-4.9 4.2 1.5 6.3L12 15.8 6.4 19.3l1.5-6.3L3 8.8l6.4-.6L12 2z"/></svg>
+      <span class="sk-lbl" id="lblS3">ULT</span>
+      <div class="sk-cd" id="cdS3"></div>
+    </button>
+  </div>
+
+  <div class="hud-widget" id="wid_tf" data-wid="tf" data-name="Transform (Field)">
+    <button class="sk-btn" id="skTf" data-act="transform">
+      <span class="sk-key">T</span>
+      <svg viewBox="0 0 24 24"><path d="M12 2c1.6 3.5 5 5.2 5 10a5 5 0 1 1-10 0c0-2 .8-3.6 1.8-4.8-.1 1.6.7 2.5 1.7 2.8C9.8 7.6 10.6 4.7 12 2z"/></svg>
+      <span class="sk-lbl">FORM</span>
+      <span id="tfPct">0%</span>
+    </button>
+  </div>
+
+  <div class="hud-widget" id="wid_parry" data-wid="parry" data-name="Parry">
+    <button class="sk-btn" id="skParry" data-act="parry">
+      <span class="sk-key">F</span>
+      <svg viewBox="0 0 24 24"><path d="M12 2L4 5v6c0 5.5 3.4 10.7 8 12 4.6-1.3 8-6.5 8-12V5l-8-3zm0 4.2l5 1.9V11c0 3.7-2.1 7.2-5 8.5V6.2z"/></svg>
+      <span class="sk-lbl">PARRY</span>
+    </button>
+  </div>
+
+  <div class="hud-widget" id="wid_dash" data-wid="dash" data-name="2x Dash">
+    <button class="sk-btn" id="skDash" data-act="dash">
+      <span class="sk-key">SHF</span>
+      <svg viewBox="0 0 24 24"><path d="M4 12h10l-3-3 1.4-1.4L18.8 14l-6.4 6.4L11 19l3-3H4v-4zm12-6h4v2h-4V6z"/></svg>
+      <span class="sk-lbl">DASH</span>
+      <div class="sk-cd" id="cdDash"></div>
+    </button>
+  </div>
+
+  <div class="hud-widget" id="wid_jump" data-wid="jump" data-name="Jump">
+    <button class="sk-btn" id="skJump" data-act="jump">
+      <span class="sk-key">SPC</span>
+      <svg viewBox="0 0 24 24"><path d="M12 4l-7 7h4.5v9h5v-9H19l-7-7z"/></svg>
+      <span class="sk-lbl">JUMP</span>
+    </button>
+  </div>
+
+  <div class="hud-widget" id="wid_blood" data-wid="blood" data-name="Blood Vial">
+    <button class="cons-btn blood" id="btnUseBlood" title="Blood Vial (H)">🩸<span id="hudBloodCnt">2</span></button>
+  </div>
+  <div class="hud-widget" id="wid_shadow" data-wid="shadow" data-name="Shadow Elixir">
+    <button class="cons-btn elixir" id="btnUseElixir" title="Shadow Elixir (G)">🔮<span id="hudElixirCnt">1</span></button>
+  </div>
+  <div class="hud-widget" id="wid_rage" data-wid="rage" data-name="Rage Tonic">
+    <button class="cons-btn rage" id="btnUseRage" title="Rage Tonic (B)">⚡<span id="hudRageCnt">1</span></button>
+  </div>
+  <div class="hud-widget" id="wid_chrono" data-wid="chrono" data-name="Chrono Scroll">
+    <button class="cons-btn chrono" id="btnUseChrono" title="Chrono Scroll (V)">📜<span id="hudChronoCnt">1</span></button>
+  </div>
+</div>
+
+<!-- HUD EDITOR -->
+<div id="hudEditorBar">
+  <div class="ed-top">
+    <div>
+      <b style="font-size:0.84rem;color:#fde047;">🎛 HUD Layout Editor</b>
+      <div style="font-size:0.68rem;color:#67e8f9;" id="edSelectedLbl">Tap &amp; drag any button on screen</div>
+    </div>
+    <button class="btn-play" style="padding:6px 14px;font-size:0.74rem;" id="btnDoneHudEdit">Save &amp; Done</button>
+  </div>
+  <div class="ed-grid">
+    <div class="ed-row"><label><span>Size</span><span id="valWidScale">100%</span></label><input type="range" id="rngWidScale" min="60" max="160" value="100" /></div>
+    <div class="ed-row"><label><span>Opacity</span><span id="valWidOp">88%</span></label><input type="range" id="rngWidOp" min="25" max="100" value="88" /></div>
+    <div class="ed-row"><label><span>Global Scale</span><span id="valGlobalScale">100%</span></label><input type="range" id="rngGlobalScale" min="70" max="135" value="100" /></div>
+  </div>
+  <div class="ed-actions">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.71rem;align-items:center;">
+      <label style="display:flex;gap:4px;align-items:center;"><input type="checkbox" id="chkJoyJump" /> Stick Up-Jump</label>
+      <button style="padding:3px 8px;font-size:0.68rem;" id="btnMirrorAll">⇄ Mirror L/R</button>
+      <button style="padding:3px 8px;font-size:0.68rem;" id="btnResetSelected">Reset</button>
+    </div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;">
+      <button style="padding:3px 8px;font-size:0.68rem;" id="btnPresetMLBB">MLBB</button>
+      <button style="padding:3px 8px;font-size:0.68rem;" id="btnPresetClaw">Claw</button>
+      <button style="padding:3px 8px;font-size:0.68rem;" id="btnPresetSlim">Slim</button>
+      <button class="btn-cyan" style="padding:3px 7px;font-size:0.66rem;" id="btnSlot1">Slot 1</button>
+      <button class="btn-cyan" style="padding:3px 7px;font-size:0.66rem;" id="btnSlot2">Slot 2</button>
+      <button class="btn-gold" style="padding:3px 7px;font-size:0.66rem;" id="btnSaveSlot">Save Slot</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     CLEAN DRAWERS: 3D BATTLE, 2D SURVIVAL, VISUAL SKILL TREE, HEROES, ARMORY, TRIALS, DOJO
+     ========================================================================= -->
+<div class="drawer" id="drawer3D">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <h2>🧊 3D Battleground — 3D Survival &amp; Arena Duels</h2>
+      <button class="btn-close" data-close-drawer>✕ Close</button>
+    </div>
+    <div class="drawer-bd">
+      <div class="banner-hero-3d">
+        <div>
+          <h3>3D Endless Survival Mode</h3>
+          <p>Fight in full 3D! Map automatically shifts to a new biome every <b>150m</b> across all 14 worlds with unique map effects, glowing 3D stat enhancement drops, and <b>zero enemy regeneration</b>.</p>
+          <div class="best-tag" id="best3DWave">Best 3D Record: Wave 0</div>
+        </div>
+        <button class="btn-cyan" style="padding:12px 22px;font-size:0.88rem;white-space:nowrap;" id="btnLaunch3DSurvival">START 3D SURVIVAL</button>
+      </div>
+
+      <div class="sec-title">Starting 3D Biome (14 Worlds — Every Map Has a Unique Effect)</div>
+      <div class="biome-grid" id="map3dPicker"></div>
+
+      <div class="sec-title">3D Arena Duels (1v1 Boss Battles on Selected 3D Map)</div>
+      <div class="grid-raids" id="duel3dGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="drawerGang">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <h2>⚔ 2D Survival &amp; Boss Raids (14 Dynamic Biomes)</h2>
+      <button class="btn-close" data-close-drawer>✕ Close</button>
+    </div>
+    <div class="drawer-bd">
+      <div class="banner-hero-2d">
+        <div>
+          <h3>Dynamic 14-Biome Endless Survival</h3>
+          <p>Every <b>220m</b> traveled shifts the realm into a new biome with unique hazards &amp; buffs! Enemies never regenerate HP and drop stacking <b>Stat Enhancement Orbs</b>.</p>
+          <div class="best-tag" id="gangBestWave">Best: Wave 0</div>
+        </div>
+        <button class="btn-gang" style="padding:12px 22px;font-size:0.88rem;white-space:nowrap;" id="btnLaunchSurvival">START 2D SURVIVAL</button>
+      </div>
+
+      <div class="sec-title">Select Starting Biome (14 Unique Maps &amp; Effects)</div>
+      <div class="biome-grid" id="gangMapPicker"></div>
+
+      <div class="sec-title">Boss Raids</div>
+      <div class="grid-raids" id="raidGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="drawerTree">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <h2>🌳 Visual Skill Tree</h2>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span class="pill sp" id="treeSpPill">0 SP</span>
+        <span class="pill gold" id="treeGoldPill">0 G</span>
+        <button class="btn-close" data-close-drawer>✕ Close</button>
+      </div>
+    </div>
+    <div class="drawer-bd">
+      <div class="hero-strip-tabs" id="treeHeroTabs"></div>
+      <div id="treeBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="drawerHeroes">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <h2>⚔ Warriors Roster (12 Heroes)</h2>
+      <button class="btn-close" data-close-drawer>✕ Close</button>
+    </div>
+    <div class="drawer-bd"><div class="grid-roster" id="rosterGrid"></div></div>
+  </div>
+</div>
+
+<div class="drawer" id="drawerSkills">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <div>
+        <h2>⚡ Skill Vault — 75 Replaceable Skills</h2>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Swap any hero's S1, S2, or S3 (ULT) with 75 elemental &amp; combat skills — works in 2D &amp; 3D!</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="pill lv" id="skillVaultCount">75 Skills</span>
+        <button data-close-drawer="1">✕ Close</button>
+      </div>
+    </div>
+    <div class="drawer-bd">
+      <div class="act-tabs" id="skillHeroTabs"></div>
+      <div class="skill-loadout-bar" id="skillLoadoutBar"></div>
+      <div class="skill-filter-bar">
+        <div class="act-tabs" id="skillSlotTabs" style="margin:0"></div>
+        <input id="skillSearchInput" class="skill-search" type="text" placeholder="Search 75 skills by name or effect...">
+      </div>
+      <div class="act-tabs" id="skillSchoolTabs"></div>
+      <div class="grid-skills" id="skillVaultGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="drawerItems">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <h2>🎒 6-Slot Armory &amp; Potions</h2>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span class="pill gold" id="itemGold">0 G</span>
+        <span class="pill orb" id="itemOrbs">0 Orbs</span>
+        <button class="btn-close" data-close-drawer>✕ Close</button>
+      </div>
+    </div>
+    <div class="drawer-bd">
+      <div class="loadout-bar" id="itemLoadoutBar"></div>
+      <div class="act-tabs" id="itemSlotTabs"></div>
+      <div id="itemsBody"></div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="drawerTrials">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <h2>🗺 100 Trials Campaign</h2>
+      <button class="btn-close" data-close-drawer>✕ Close</button>
+    </div>
+    <div class="drawer-bd">
+      <div class="aiup-bar" id="aiUpStatusBar">
+        <span id="aiUpSummaryTxt">🧠 Trials AI-UP GEN 1 — Adaptive Bot Learning Active</span>
+        <div class="aiup-actions">
+          <button id="btnToggleAiUp" class="btn-chip-cyan">AI-UP: ON</button>
+          <button id="btnResetAiUp" class="btn-chip-ghost">Reset AI</button>
+        </div>
+      </div>
+      <div class="act-tabs" id="actTabs"></div>
+      <div class="act-info" id="actBanner"></div>
+      <div class="grid-lv" id="levelGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="drawerDojo">
+  <div class="drawer-box">
+    <div class="drawer-hd">
+      <h2>🔥 Shadow Dojo — Mastery Upgrades</h2>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span class="pill gold" id="dojoGold">0 G</span>
+        <span class="pill orb" id="dojoOrbs">0 Orbs</span>
+        <button class="btn-close" data-close-drawer>✕ Close</button>
+      </div>
+    </div>
+    <div class="drawer-bd"><div class="grid-dojo" id="dojoGrid"></div></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal" id="modalResult">
+  <div class="m-box res-reward-modal">
+    <div class="res-head-row">
+      <h3 id="resTitle">Victory!</h3>
+      <span id="resModeBadge" class="res-mode-badge">BATTLE REWARDS</span>
+    </div>
+    <div class="rew-box" id="resBody"></div>
+    <div class="res-reward-tray" id="resRewardTray" style="display:none;"></div>
+    <div class="unl-box" id="resUnlock" style="display:none;"></div>
+    <div class="res-claim-row" id="resClaimRow" style="display:none;">
+      <button id="resClaimBtn" class="btn-claim-rewards">🎁 CLAIM REWARDS</button>
+    </div>
+    <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;">
+      <button id="resToLobby">Lobby</button>
+      <button id="resToTree" class="btn-violet">Skill Tree</button>
+      <button id="resToItems" class="btn-green" style="display:none;">Armory</button>
+      <button id="resToDojo" class="btn-gold">Dojo</button>
+      <button id="resRematch">Rematch</button>
+      <button id="resNext" class="btn-play" style="padding:7px 14px;">Next ▶</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modalPause">
+  <div class="m-box">
+    <h3>Match Paused</h3>
+    <p style="font-size:0.76rem;color:var(--muted);line-height:1.5;">
+      <b>Move:</b> A/D (2D) or W/A/S/D (3D) &bull; <b>Jump:</b> Space/W &bull; <b>Basic:</b> J &bull; <b>Skills:</b> Q / E / R &bull; <b>Form:</b> T &bull; <b>Parry:</b> F &bull; <b>Dash:</b> Shift.<br>
+      <b>Potions:</b> H Blood Vial &bull; G Elixir &bull; B Rage &bull; V Chrono Scroll.
+    </p>
+    <div style="display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap;">
+      <button id="btnPauseFs">⛶ Fullscreen</button>
+      <button id="btnPauseCustom" class="btn-cyan">🎛 Custom HUD</button>
+      <button id="btnPauseLobby">Lobby</button>
+      <button id="btnPauseRetry">Restart</button>
+      <button id="btnResume" class="btn-play" style="padding:7px 16px;">Resume</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modalSettings">
+  <div class="m-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <h3 style="margin:0;">⚙️ Settings &amp; Audio Studio</h3>
+      <button id="btnCloseSet" class="btn-play" style="padding:5px 12px;font-size:0.75rem;">✕ Close</button>
+    </div>
+
+    <div class="set-tabs">
+      <button class="set-tab active" data-settab="music">🎵 Music &amp; Playlist</button>
+      <button class="set-tab" data-settab="sfx">🔊 SFX &amp; Save</button>
+      <button class="set-tab" data-settab="general">🎮 General</button>
+    </div>
+
+    <!-- TAB 1: MUSIC & PLAYLIST -->
+    <div class="set-pane active" id="setPaneMusic">
+      <div class="bgm-player">
+        <div class="bgm-now-row">
+          <div id="bgmNowPlaying" class="bgm-now-title">♪ Now Playing: —</div>
+          <div class="bgm-transport">
+            <button id="btnPrevTrack" title="Previous Track">⏮</button>
+            <button id="btnToggleBgm" title="Play / Pause Music">⏯</button>
+            <button id="btnNextTrack" title="Next Track">⏭</button>
+          </div>
+        </div>
+        <div class="bgm-pills">
+          <button class="bgm-pill" data-bgmmode="random">🎲 Random</button>
+          <button class="bgm-pill" data-bgmmode="playlist">📋 Playlist</button>
+          <button class="bgm-pill" data-bgmmode="single">🔁 Single</button>
+        </div>
+        <label id="rowPlShuffle" class="opt-r" style="padding:2px 0;font-size:0.72rem;display:none;">
+          <span>🔀 Shuffle My Playlist</span>
+          <input type="checkbox" id="optPlShuffle" />
+        </label>
+      </div>
+
+      <div class="vol-grid">
+        <label style="display:flex;flex-direction:column;gap:3px;">
+          <span>Music (BGM): <b id="lblBgmVol">35%</b></span>
+          <input type="range" id="optBgmVol" min="0" max="100" value="35" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:3px;">
+          <span>Effects (SFX): <b id="lblSfxVol">100%</b></span>
+          <input type="range" id="optSfxVol" min="0" max="100" value="100" />
+        </label>
+      </div>
+
+      <div class="trk-filters">
+        <button class="trk-flt active" data-trkflt="songs">🎵 Songs</button>
+        <button class="trk-flt" data-trkflt="playlist" id="btnFltPlaylist">★ Playlist (4)</button>
+        <button class="trk-flt" data-trkflt="synths">🎹 Synths</button>
+        <input type="file" id="inpCustomBgm" accept="audio/*" multiple style="display:none;" />
+        <button id="btnAddCustomBgm" class="btn-cyan" style="margin-left:auto;padding:4px 9px;font-size:0.7rem;">+ Add From Device</button>
+      </div>
+
+      <div id="trackListBox" class="trk-list"></div>
+      <div style="font-size:0.68rem;color:#94a3b8;">Tap any track to play immediately • Tap <b>★</b> to add/remove from your Playlist.</div>
+    </div>
+
+    <!-- TAB 2: SFX PATCHER & SAVE DATA -->
+    <div class="set-pane" id="setPaneSfx">
+<div id="soundTest" style="margin:8px 0"><div style="font-size:12px;opacity:.8">Sound test (tap each one)</div><button type="button" style="margin:3px;padding:6px 10px" onclick="SEVoice.play('sweep')">Swing</button><button type="button" style="margin:3px;padding:6px 10px" onclick="SEVoice.play('hit')">Hit</button><button type="button" style="margin:3px;padding:6px 10px" onclick="SEVoice.play('ouch')">Get hit</button><button type="button" style="margin:3px;padding:6px 10px" onclick="SEVoice.play('aahM');AudioEngine.play('ko')">KO</button><button type="button" style="margin:3px;padding:6px 10px" onclick="AudioEngine.play('parry')">Parry</button><button type="button" style="margin:3px;padding:6px 10px" onclick="AudioEngine.play('dash')">Dash</button><button type="button" style="margin:3px;padding:6px 10px" onclick="AudioEngine.play('skill1')">Skill</button><button type="button" style="margin:3px;padding:6px 10px" onclick="AudioEngine.play('ult')">Ult</button></div>
+      <div style="border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:10px;background:rgba(15,23,42,0.7);display:flex;flex-direction:column;gap:7px;">
+        <div style="font-size:0.76rem;font-weight:700;color:#fde047;">🎧 Custom SFX Patcher (MP3 / WAV / OGG / Any Audio)</div>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <select id="optCustomSfxSlot" style="flex:1;min-width:125px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:7px;padding:6px 7px;font-size:0.74rem;">
+            <option value="slash">Slash / Attack</option>
+            <option value="basicHit">Basic Hit</option>
+            <option value="heavyHit">Heavy Hit</option>
+            <option value="critHit">Crit Hit</option>
+            <option value="skill1">Skill 1 Cast</option>
+            <option value="skill2">Skill 2 Cast</option>
+            <option value="ult">Ultimate Cast</option>
+            <option value="transform">Transform</option>
+            <option value="parry">Parry</option>
+            <option value="dash">Dash</option>
+            <option value="jump">Jump</option>
+            <option value="guardBreak">Guard Break</option>
+            <option value="ko">KO Sound</option>
+            <option value="koBoss">Boss KO</option>
+            <option value="victory">Victory</option>
+            <option value="defeat">Defeat</option>
+            <option value="click">UI Click</option>
+          </select>
+          <input type="file" id="inpCustomSfx" accept="audio/*" style="display:none;" />
+          <button id="btnPatchSfx" class="btn-cyan" style="padding:6px 9px;font-size:0.72rem;">📂 Patch</button>
+          <button id="btnTestSfx" style="padding:6px 9px;font-size:0.72rem;">▶ Test</button>
+          <button id="btnResetSfx" style="padding:6px 9px;font-size:0.72rem;">↺ Reset</button>
+        </div>
+        <div id="customSfxStatus" style="font-size:0.7rem;color:#94a3b8;">Active SFX: Built-in</div>
+      </div>
+
+      <div class="save-card" id="saveInfoCard">
+        <div class="save-hd">
+          <span style="font-size:0.76rem;font-weight:800;color:#67e8f9;">💾 Save File &amp; Transfer</span>
+          <span class="save-size-pill" id="saveSizePill">— KB</span>
+        </div>
+        <div class="save-loc-badge" id="saveLocBadge">
+          Stored in Browser LocalStorage: <code>shadow_eclipse_save_v1</code> (+ auto-backup). Note: Spck Editor and Chrome keep separate saves — use Download/Upload to transfer.
+        </div>
+        <div class="save-meta-grid" id="saveStatsRow"></div>
+        <div class="save-actions-row">
+          <button id="btnDownloadSave" class="btn-gold">⬇ Download .json</button>
+          <input type="file" id="inpUploadSave" accept=".json,.txt,application/json,text/plain" style="display:none;" />
+          <button id="btnUploadSave" class="btn-cyan">⬆ Upload File</button>
+          <button id="btnExportSave">📋 Copy Code</button>
+          <button id="btnImportSave">📥 Load Code</button>
+          <button id="btnViewSaveJson">👁 View JSON</button>
+          <button id="btnResetSave" style="border-color:#e11d48;color:#fda4af">Reset</button>
+        </div>
+        <textarea id="saveText" placeholder="Tap 'Copy Code' or 'View JSON' to inspect your saved data, or paste a backup code here..."></textarea>
+      </div>
+    </div>
+
+    <!-- TAB 3: GENERAL -->
+    <div class="set-pane" id="setPaneGeneral">
+      <label class="opt-r"><span>Master Sound &amp; Music</span><input type="checkbox" id="optSound" checked /></label>
+      <label class="opt-r"><span>Show On-Screen Controls</span><input type="checkbox" id="optShowControls" checked /></label>
+      <label class="opt-r"><span>Reduce Motion (No Screen Shake)</span><input type="checkbox" id="optReduceMotion" /></label>
+      <label class="opt-r"><span>Instinct Auto On (dodges when attacked)</span><input type="checkbox" id="optAutoInstinct" /></label>
+      <label class="opt-r"><span>Show Hitboxes (2D)</span><input type="checkbox" id="optHitbox" /></label>
+      <div style="display:flex;gap:6px;margin-top:4px;">
+        <button class="btn-cyan" id="btnSetCustomHud" style="flex:1;padding:9px;">🎛 Customize HUD</button>
+        <button id="btnSetFs" style="padding:9px 14px;">⛶ Fullscreen</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modalConfirm">
+  <div class="m-box" style="max-width:360px;">
+    <h3 id="confirmTitle">Confirm Action</h3>
+    <p id="confirmMsg" style="font-size:0.78rem;color:var(--muted);line-height:1.45;"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button id="btnConfirmCancel" style="padding:7px 14px;">Cancel</button>
+      <button id="btnConfirmOk" class="btn-play" style="padding:7px 14px;">Confirm</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- SAVAGE 24-MAP WORLD ATLAS & TARGET RADAR MODAL -->
+<div class="modal" id="modalSavageMap">
+  <div class="modal-box" style="max-width:620px;">
+    <div class="modal-hd">
+      <div>
+        <h3 id="savMapTitle">🗺 Savage World Map &amp; Targets</h3>
+        <small id="savMapTargetRoute">Tracking all 24 maps and live fighter positions</small>
+      </div>
+      <button class="btn-close" id="btnCloseSavMap">✕</button>
+    </div>
+    <div class="sav-map-exits" id="savMapExits"></div>
+    <div class="sav-map-grid" id="savMapGrid"></div>
+  </div>
+</div>
+
+<!-- SAVAGE MODE ENTRY BET & PRIZE POOL MODAL -->
+<div class="modal" id="modalSavageBet">
+  <div class="m-box v8-modal" style="max-width:460px;">
+    <div class="v8-m-hd">
+      <div>
+        <h3 id="savBetTitle">☠️ Savage Arena Entry</h3>
+        <small id="savBetSub">Choose your entry bet to set the winner's Prize Pool</small>
+      </div>
+      <button class="btn-close-sm" id="btnCloseSavBet">✕</button>
+    </div>
+    <div class="sav-bet-stats">
+      <div class="sav-stat-pill"><span>YOUR GOLD</span><b id="savBetGold">0 G</b></div>
+      <div class="sav-stat-pill"><span>DIFFICULTY</span><b id="savBetThreat">NORMAL</b></div>
+      <div class="sav-stat-pill"><span>FIGHTERS</span><b id="savBetFighters">101 (24 Maps)</b></div>
+    </div>
+    <div class="sav-bet-chips" id="savBetChips">
+      <button class="sav-chip active" data-bet="0">FREE (0 G)</button>
+      <button class="sav-chip" data-bet="10">10 G</button>
+      <button class="sav-chip" data-bet="25">25 G</button>
+      <button class="sav-chip" data-bet="50">50 G</button>
+      <button class="sav-chip" data-bet="100">100 G</button>
+      <button class="sav-chip" data-bet="250">250 G</button>
+      <button class="sav-chip" data-bet="500">500 G</button>
+      <button class="sav-chip sav-chip-allin" data-bet="ALLIN">ALL-IN</button>
+    </div>
+    <div class="sav-custom-row">
+      <label for="savBetInput">Custom Bet:</label>
+      <input id="savBetInput" type="number" min="0" step="50" value="0" />
+      <span class="sav-unit">G</span>
+    </div>
+    <div class="sav-pool-card">
+      <div class="sav-pool-lbl">🏆 WINNER PRIZE POOL</div>
+      <div class="sav-pool-val" id="savBetPoolVal">630 G</div>
+      <div class="sav-pool-note" id="savBetPoolNote">Base Tier Bonus + Bet Multiplier &bull; Last Warrior Standing Takes All!</div>
+    </div>
+    <div class="v8-m-ft" style="justify-content:flex-end;gap:10px;">
+      <button class="btn-chip-danger" id="btnCancelSavBet">Cancel</button>
+      <button class="btn-chip-cyan" id="btnConfirmSavBet" style="background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-weight:800;padding:10px 18px;">☠️ ENTER SAVAGE ARENA</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCOREBOARD MODAL (CLEAN GAME-NATIVE UI — SERVER ADAPTER READY IN scoreboard.js) -->
+<div class="modal" id="modalScoreboard">
+  <div class="m-box v8-modal">
+    <div class="v8-m-hd">
+      <div>
+        <h3>🏆 Scoreboard</h3>
+        <small>Top Combat Records &bull; Ranked by Score &amp; KOs</small>
+      </div>
+      <button class="btn-close-sm" id="btnCloseScoreboard">✕</button>
+    </div>
+    <div class="sb-filter-bar" id="sbFilterBar">
+      <button class="sb-tab active" data-mode="ALL">All Modes</button>
+      <button class="sb-tab" data-mode="SAVAGE">☠️ Savage</button>
+      <button class="sb-tab" data-mode="CAMPAIGN">🗺 Trials</button>
+      <button class="sb-tab" data-mode="SURVIVAL">🌊 Survival</button>
+      <button class="sb-tab" data-mode="MULTIPLAYER">🌐 Multi</button>
+    </div>
+    <div class="sb-table-wrap" id="sbTableWrap"></div>
+    <div class="v8-m-ft">
+      <div class="sb-name-wrap">
+        <label for="sbPlayerName">Name:</label>
+        <input id="sbPlayerName" maxlength="20" placeholder="ShadowWarrior" />
+        <button id="btnSbSaveCfg" class="btn-chip-cyan">Save</button>
+      </div>
+      <button id="btnSbClear" class="btn-chip-danger">Reset Local</button>
+    </div>
+  </div>
+</div>
+
+<!-- SERVERLESS MULTIPLAYER MODAL -->
+<div class="modal" id="modalMP">
+  <div class="m-box v8-modal">
+    <div class="v8-m-hd">
+      <div>
+        <h3>🌐 Serverless Multiplayer</h3>
+        <small>0ms Local 2P &bull; Wi-Fi / LAN &amp; Long-Range P2P (Zero Server)</small>
+      </div>
+      <button class="btn-close-sm" id="btnCloseMP">✕</button>
+    </div>
+    <div class="mp-status-pill" id="mpStatusBar">Select Local 2P or create a P2P WebRTC room below.</div>
+
+    <div class="mp-grid">
+      <div class="mp-card">
+        <div class="mp-card-title gold">⚡ Same-Device 2P (0ms Ping)</div>
+        <p class="mp-card-sub">P1: WASD + J/K/L/U/I/O &bull; P2: Arrows + N/M/,/./Slash/R-Shift</p>
+        <div class="mp-row">
+          <select id="mpP2Hero" class="mp-select"></select>
+          <button id="btnMpLocal2P" class="btn-play mp-btn-go">Fight 2P ▶</button>
+        </div>
+      </div>
+
+      <div class="mp-card">
+        <div class="mp-card-title cyan">📡 Wi-Fi / LAN &amp; Internet P2P</div>
+        <p class="mp-card-sub">Direct WebRTC peer connection — share Offer/Answer code with a friend.</p>
+        <div class="mp-steps">
+          <button id="btnMpCreateOffer" class="btn-chip-cyan">1. Host Offer</button>
+          <button id="btnMpJoinOffer" class="btn-chip-gold">2. Guest Answer</button>
+          <button id="btnMpFinishHost" class="btn-chip-green">3. Connect!</button>
+        </div>
+        <textarea id="mpCodeBox" class="mp-code" rows="2" placeholder="Paste or copy P2P room code here..."></textarea>
+        <div class="mp-tools">
+          <button id="btnMpCopyCode" class="btn-chip-ghost">📋 Copy</button>
+          <button id="btnMpTabHost" class="btn-chip-ghost">🧩 Multi-Tab</button>
+          <button id="btnMpDisconnect" class="btn-chip-danger">Disconnect</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal" id="modalMatchShop">
+  <div class="m-box ms-modal-box">
+    <div class="ms-m-head">
+      <div>
+        <h3 style="margin:0;color:#fcd34d;">🛒 In-Match Battle Shop</h3>
+        <div style="font-size:0.7rem;color:#94a3b8;">Buy with Gold Drops &amp; Bounties &bull; Resets after match</div>
+      </div>
+      <div class="ms-m-right">
+        <span class="ms-gold-pill" id="msModalGold">0 G</span>
+        <button id="btnCloseMatchShop" class="btn-chip-danger">✕</button>
+      </div>
+    </div>
+    <div class="ms-owned-row">
+      <span style="font-size:0.7rem;color:#94a3b8;font-weight:700;">BUILD (6 MAX):</span>
+      <div id="msOwnedSlots" class="ms-owned-slots"></div>
+    </div>
+    <div class="ms-cat-tabs">
+      <button class="ms-cat active" data-ms-cat="all">All</button>
+      <button class="ms-cat" data-ms-cat="atk">⚔️ Attack</button>
+      <button class="ms-cat" data-ms-cat="def">🛡️ Defense</button>
+      <button class="ms-cat" data-ms-cat="spd">⚡ Speed/Crit</button>
+      <button class="ms-cat" data-ms-cat="mag">🩸 Skill/LS</button>
+    </div>
+    <div id="msItemGrid" class="ms-item-grid"></div>
+  </div>
+</div>
+
+<div id="toastBox"></div>
+
+<script src="sprites_data.js"></script>
+<script src="beast_sprites_data.js"></script>
+<script src="hero_align.js"></script>
+<script src="sprites.js"></script>
+<script src="data.js"></script>
+<script src="beast_align.js"></script>
+<script src="anim.js"></script>
+<script src="characters_beast.js"></script>
+<script src="maps_extra.js"></script>
+<script src="skills_catalog.js"></script>
+<script src="audio_data.js"></script>
+<script>if (!window.SE_AUDIO_DATA) { document.write('<script src="audio_data.js"><\/script>'); }</script>
+<script src="audio.js"></script>
+<script src="maps2d.js"></script>
+<script src="mapgimmicks.js"></script>
+<script src="bot_learning_ai.js"></script>
+<script src="scoreboard.js"></script>
+<script src="match_shop.js"></script>
+<script src="multiplayer.js"></script>
+<script src="engine.js"></script>
+<script src="combat.js"></script>
+<script src="engine3d.js"></script>
+<script src="ui.js"></script>
+<script src="plus.js"></script>
+<script src="extras.js"></script>
+<script src="world.js"></script>
+<script src="voice.js"></script>
+<script src="qr.js"></script>
+<script src="link.js"></script>
+<script src="arena.js"></script>
+<script src="fx.js"></script>
+<script src="hero.js"></script>
+</body>
+</html>
