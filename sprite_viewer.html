@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sprite viewer</title>
+<style>body{background:#0f172a;color:#e2e8f0;font-family:system-ui;margin:12px}select,input{font-size:16px;margin:4px}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}figure{margin:0;background:#1e293b;border-radius:8px;text-align:center}canvas{width:100%}</style></head><body>
+<h3>All sprite animations</h3><select id="h"></select> Speed <input id="s" type="range" min="2" max="16" value="8"><div id="g"></div>
+<script src="beast_sprites_data.js"></script><script>
+const H=SE_BEAST_PACK.heroes,sel=document.getElementById('h'),g=document.getElementById('g');let cards=[],img=new Image();
+Object.keys(H).forEach(k=>sel.add(new Option(k,k)));
+function load(){const h=H[sel.value];img=new Image();img.src=h.atlas;g.innerHTML='';cards=Object.entries(h.f).map(([n,f])=>{const e=document.createElement('figure'),c=document.createElement('canvas'),t=document.createElement('figcaption');c.width=360;c.height=240;e.append(c,t);g.append(e);return{x:c.getContext('2d'),f,n,t}})}
+sel.onchange=load;load();
+function draw(now){const fps=+document.getElementById('s').value;for(const c of cards){const i=(now/1000*fps|0)%c.f.length,[x,y,w,h,ax,ay]=c.f[i];c.x.clearRect(0,0,360,240);if(img.complete)c.x.drawImage(img,x,y,w,h,160-ax,215-ay,w,h);c.t.textContent=c.n+'  '+(i+1)+'/'+c.f.length}requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script></body></html>
